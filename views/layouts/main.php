@@ -42,7 +42,6 @@ $error = $session->pull('error');
     <?= $content ?>
 </main>
 
-<footer class="container footer">Vending Machine · PHP <?= e(PHP_VERSION) ?> · <a href="/api">API</a></footer>
 <script src="/assets/app.js"></script>
 </body>
 </html>
