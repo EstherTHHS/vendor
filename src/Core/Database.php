@@ -16,7 +16,7 @@ class Database implements TransactionManagerInterface
 {
     private ?PDO $pdo = null;
 
-    /** @param array{host:string,port:int,name:string,user:string,pass:string} $config */
+    /** @param array{host:string,port:int,name:string,user:string,pass:string,ssl?:bool} $config */
     public function __construct(private readonly array $config)
     {
     }
@@ -37,13 +37,32 @@ class Database implements TransactionManagerInterface
                 $this->config['port'],
                 $this->config['name']
             );
-            $this->pdo = new PDO($dsn, $this->config['user'], $this->config['pass'], [
+            $options = [
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES   => false,
-            ]);
+            ] + $this->sslOptions();
+            $this->pdo = new PDO($dsn, $this->config['user'], $this->config['pass'], $options);
         }
         return $this->pdo;
+    }
+
+    /**
+     * TLS options for managed MySQL (e.g. Wasmer Edge), which requires TLS but signs with a private CA.
+     * mysqlnd only negotiates TLS when an SSL option such as a CA path is set, so we pass one
+     * and skip peer verification. Set DB_SSL_CA to a real CA bundle to enable verification.
+     * @return array<int, mixed>
+     */
+    private function sslOptions(): array
+    {
+        if (empty($this->config['ssl'])) {
+            return [];
+        }
+        $ca = getenv('DB_SSL_CA') ?: (openssl_get_cert_locations()['default_cert_file'] ?? '');
+        return [
+            PDO::MYSQL_ATTR_SSL_CA                 => $ca,
+            PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => getenv('DB_SSL_CA') !== false,
+        ];
     }
 
     /** @param array<string|int, mixed> $params */

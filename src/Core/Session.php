@@ -20,7 +20,9 @@ class Session
                 session_start([
                     'cookie_httponly' => true,
                     'cookie_samesite' => 'Lax',
-                    'cookie_secure'   => (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off'),
+                    // Behind a TLS-terminating proxy (Wasmer Edge, Cloudflare) HTTPS arrives as X-Forwarded-Proto
+                    'cookie_secure'   => (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off')
+                        || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https',
                     'use_strict_mode' => true,
                 ]);
             }

@@ -1,0 +1,24 @@
+kind: wasmer.io/App.v0
+name: vendor
+package: .
+
+# Managed MySQL: Wasmer injects DB_HOST, DB_PORT, DB_NAME, DB_USERNAME, DB_PASSWORD
+capabilities:
+  database:
+    engine: mysql
+
+# Apps with a database must pin exactly one region that supports it
+locality:
+  regions:
+    - fr-roub1
+
+# PHP's built-in server is single-threaded
+scaling:
+  mode: single_concurrency
+
+# Non-secret settings. Set JWT_SECRET and APP_URL with `wasmer app secrets create`.
+env:
+  APP_ENV: production
+  APP_DEBUG: "false"
+  JWT_TTL: "3600"
+  DB_SSL: "true"

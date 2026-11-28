@@ -1,0 +1,25 @@
+[package]
+name = "vending-machine"   # becomes <your-wasmer-user>/vending-machine on deploy
+version = "0.1.0"
+description = "Vending machine system in plain PHP (MVC, PDO, sessions, JWT API)"
+
+[dependencies]
+"php/php" = "^8.3"
+
+# Only ship what the app needs at runtime (no tests, .env, deploy scripts, caches).
+# Run `composer install --no-dev --optimize-autoloader` before deploying so vendor/ is lean.
+[fs]
+"/app/public" = "public"
+"/app/src" = "src"
+"/app/config" = "config"
+"/app/views" = "views"
+"/app/vendor" = "vendor"
+
+[[command]]
+name = "run"
+module = "php/php:php"
+runner = "wasi"
+
+[command.annotations.wasi]
+# Same as `composer serve`: public/ is the doc root, router.php sends non-file requests to index.php
+main-args = ["-t", "/app/public", "-S", "localhost:8080", "/app/public/router.php"]

@@ -195,3 +195,22 @@ sudo certbot --nginx                                   # optional HTTPS
 ```
 
 Nginx must use `public/` as its document root; `deploy/nginx.conf` already does. On Apache, point the vhost at `public/`. The included `.htaccess` handles the rewrites and passes the `Authorization` header through to PHP.
+
+## Deployment (Wasmer Edge)
+
+`wasmer.toml` (package and run command) and `app.yaml` (app, managed MySQL, env) are already in the repo. Wasmer runs PHP's built-in server with `public/router.php`, the same way `composer serve` does. It injects `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME` and `DB_PASSWORD`, and `config/config.php` reads those names as fallbacks. `DB_SSL=true` turns on the TLS connection the managed MySQL requires.
+
+```bash
+curl https://get.wasmer.io -sSfL | sh && wasmer login
+composer install --no-dev --optimize-autoloader        # only vendor/, src/, config/, views/, public/ are packaged
+wasmer deploy                                          # creates the app and provisions MySQL (region fr-roub1)
+wasmer app secrets create JWT_SECRET "$(openssl rand -hex 32)"
+wasmer app secrets create APP_URL "https://<your-app>.wasmer.app"
+wasmer app database list --with-password               # host, port, user, password
+mysql -h <host> -P <port> -u <user> -p --ssl-mode=REQUIRED <db> < database/schema.sql
+mysql -h <host> -P <port> -u <user> -p --ssl-mode=REQUIRED <db> < database/seed.sql
+wasmer deploy                                          # redeploy so the secrets are picked up
+composer install                                       # restore dev dependencies locally
+```
+
+To try it locally first, run `wasmer run .` and open http://localhost:8080. It uses the DB settings from your environment.

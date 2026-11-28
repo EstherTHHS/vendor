@@ -16,8 +16,10 @@ return [
         'host' => Env::get('DB_HOST', '127.0.0.1'),
         'port' => (int) Env::get('DB_PORT', '3306'),
         'name' => Env::get('DB_NAME', 'vending'),
-        'user' => Env::get('DB_USER', 'root'),
-        'pass' => Env::get('DB_PASS', ''),
+        // DB_USERNAME / DB_PASSWORD are the names Wasmer Edge injects for its managed MySQL
+        'user' => Env::get('DB_USER') ?? Env::get('DB_USERNAME', 'root'),
+        'pass' => Env::get('DB_PASS') ?? Env::get('DB_PASSWORD', ''),
+        'ssl'  => filter_var(Env::get('DB_SSL', 'false'), FILTER_VALIDATE_BOOLEAN),
     ],
     'jwt' => [
         'secret' => Env::get('JWT_SECRET', ''),
